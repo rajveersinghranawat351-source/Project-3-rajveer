@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DermAI – Skin Disease Detection</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    /* ── Reset & Tokens ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:       #0B0F1A;
+      --surface:  #111827;
+      --card:     #1A2235;
+      --border:   #243048;
+      --accent:   #22D3EE;
+      --accent2:  #818CF8;
+      --success:  #34D399;
+      --warn:     #FBBF24;
+      --danger:   #F87171;
+      --text:     #E2E8F0;
+      --muted:    #64748B;
+      --display:  'Space Grotesk', sans-serif;
+      --body:     'Inter', sans-serif;
+    }
+
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--body);
+      min-height: 100vh;
+      line-height: 1.6;
+    }
+
+    /* ── Layout ── */
+    .wrap { max-width: 1100px; margin: 0 auto; padding: 0 24px; }
+
+    /* ── Nav ── */
+    nav {
+      border-bottom: 1px solid var(--border);
+      padding: 18px 0;
+      position: sticky; top: 0;
+      background: rgba(11,15,26,.85);
+      backdrop-filter: blur(12px);
+      z-index: 100;
+    }
+    .nav-inner {
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .logo {
+      display: flex; align-items: center; gap: 10px;
+      font-family: var(--display);
+      font-size: 1.25rem; font-weight: 700; color: #fff;
+    }
+    .logo-icon {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+    }
+    .nav-badge {
+      font-size: 0.7rem; font-weight: 600;
+      background: rgba(34,211,238,.15); color: var(--accent);
+      border: 1px solid rgba(34,211,238,.3);
+      padding: 3px 10px; border-radius: 999px; letter-spacing: .04em;
+    }
+
+    /* ── Hero ── */
+    .hero {
+      padding: 72px 0 48px;
+      text-align: center;
+    }
+    .hero-eyebrow {
+      font-size: 0.75rem; letter-spacing: .15em; text-transform: uppercase;
+      color: var(--accent); font-weight: 600; margin-bottom: 16px;
+    }
+    .hero h1 {
+      font-family: var(--display);
+      font-size: clamp(2rem, 5vw, 3.5rem);
+      font-weight: 700; line-height: 1.1;
+      color: #fff; margin-bottom: 20px;
+    }
+    .hero h1 span {
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .hero p {
+      color: var(--muted); font-size: 1.05rem;
+      max-width: 560px; margin: 0 auto 40px;
+    }
+    .stats-row {
+      display: flex; justify-content: center; gap: 48px;
+      margin-top: 40px; flex-wrap: wrap;
+    }
+    .stat { text-align: center; }
+    .stat-num {
+      font-family: var(--display);
+      font-size: 1.75rem; font-weight: 700; color: #fff;
+    }
+    .stat-num span { color: var(--accent); }
+    .stat-label { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+
+    /* ── Upload Card ── */
+    .upload-section { padding: 0 0 64px; }
+    .upload-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 40px;
+    }
+    .drop-zone {
+      border: 2px dashed var(--border);
+      border-radius: 14px;
+      padding: 56px 24px;
+      text-align: center;
+      cursor: pointer;
+      transition: all .25s;
+      position: relative;
+    }
+    .drop-zone:hover, .drop-zone.drag-over {
+      border-color: var(--accent);
+      background: rgba(34,211,238,.04);
+    }
+    .drop-icon {
+      width: 72px; height: 72px; margin: 0 auto 20px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, rgba(34,211,238,.15), rgba(129,140,248,.15));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 32px;
+    }
+    .drop-zone h3 {
+      font-family: var(--display); font-size: 1.1rem; font-weight: 600;
+      color: #fff; margin-bottom: 8px;
+    }
+    .drop-zone p { color: var(--muted); font-size: 0.9rem; }
+    .drop-zone input[type=file] {
+      position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%;
+    }
+
+    .preview-area {
+      display: none;
+      margin-top: 28px;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+    .preview-area.show { display: grid; }
+    .preview-img-wrap {
+      border-radius: 12px; overflow: hidden;
+      border: 1px solid var(--border);
+      background: #0d1220;
+    }
+    .preview-img-wrap img {
+      width: 100%; display: block;
+      max-height: 280px; object-fit: contain;
+    }
+    .preview-actions {
+      display: flex; flex-direction: column; gap: 16px;
+    }
+    .file-info {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+    }
+    .file-info-name {
+      font-weight: 600; color: #fff; font-size: 0.9rem;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .file-info-size { color: var(--muted); font-size: 0.8rem; margin-top: 4px; }
+
+    .btn-analyze {
+      width: 100%;
+      padding: 14px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: #fff; font-weight: 700;
+      border: none; border-radius: 12px;
+      font-size: 1rem; cursor: pointer;
+      transition: opacity .2s, transform .15s;
+      font-family: var(--display);
+      letter-spacing: .02em;
+    }
+    .btn-analyze:hover { opacity: .9; transform: translateY(-1px); }
+    .btn-analyze:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+
+    .btn-clear {
+      width: 100%; padding: 12px;
+      background: transparent;
+      color: var(--muted); font-weight: 500;
+      border: 1px solid var(--border); border-radius: 12px;
+      font-size: 0.9rem; cursor: pointer;
+      transition: all .2s;
+    }
+    .btn-clear:hover { border-color: var(--danger); color: var(--danger); }
+
+    /* ── Loading ── */
+    .loading {
+      display: none;
+      text-align: center; padding: 48px;
+    }
+    .loading.show { display: block; }
+    .spinner {
+      width: 52px; height: 52px; margin: 0 auto 20px;
+      border: 3px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading p { color: var(--muted); }
+
+    /* ── Results ── */
+    .results-section { display: none; padding: 0 0 64px; }
+    .results-section.show { display: block; }
+
+    .results-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 28px; flex-wrap: wrap; gap: 12px;
+    }
+    .results-header h2 {
+      font-family: var(--display);
+      font-size: 1.4rem; font-weight: 700; color: #fff;
+    }
+    .demo-badge {
+      font-size: 0.72rem; padding: 4px 12px; border-radius: 999px;
+      background: rgba(251,191,36,.12); color: var(--warn);
+      border: 1px solid rgba(251,191,36,.25); font-weight: 600;
+    }
+
+    /* Primary result */
+    .primary-result {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 32px;
+      margin-bottom: 24px;
+      position: relative;
+      overflow: hidden;
+    }
+    .primary-result::before {
+      content: '';
+      position: absolute; top: 0; left: 0; right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+    }
+    .result-top {
+      display: flex; align-items: flex-start;
+      justify-content: space-between; gap: 16px;
+      margin-bottom: 24px; flex-wrap: wrap;
+    }
+    .result-disease-name {
+      font-family: var(--display);
+      font-size: 1.4rem; font-weight: 700; color: #fff;
+    }
+    .confidence-pill {
+      display: flex; align-items: center; gap: 8px;
+      background: rgba(34,211,238,.1); border: 1px solid rgba(34,211,238,.2);
+      border-radius: 999px; padding: 6px 16px;
+    }
+    .confidence-pill .conf-num {
+      font-family: var(--display); font-size: 1.1rem; font-weight: 700;
+      color: var(--accent);
+    }
+    .confidence-pill .conf-label { color: var(--muted); font-size: 0.8rem; }
+
+    .progress-bar-wrap {
+      background: var(--surface); border-radius: 999px;
+      height: 8px; margin-bottom: 28px; overflow: hidden;
+    }
+    .progress-bar {
+      height: 100%; border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      transition: width 1s ease;
+    }
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+    }
+    .info-block {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .info-block-label {
+      font-size: 0.7rem; letter-spacing: .1em; text-transform: uppercase;
+      color: var(--muted); margin-bottom: 8px; font-weight: 600;
+    }
+    .info-block-content { color: #fff; font-size: 0.9rem; }
+    .severity-badge {
+      display: inline-block;
+      padding: 3px 10px; border-radius: 6px;
+      font-size: 0.78rem; font-weight: 600;
+    }
+    .symptom-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+    .symptom-tag {
+      background: rgba(129,140,248,.1); border: 1px solid rgba(129,140,248,.2);
+      color: var(--accent2); font-size: 0.75rem;
+      padding: 3px 10px; border-radius: 6px;
+    }
+
+    /* Other predictions */
+    .other-predictions h3 {
+      font-family: var(--display);
+      font-size: 1rem; font-weight: 600; color: var(--muted);
+      margin-bottom: 14px; text-transform: uppercase; letter-spacing: .08em;
+      font-size: 0.75rem;
+    }
+    .other-list { display: flex; flex-direction: column; gap: 10px; }
+    .other-item {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 16px;
+      display: flex; align-items: center; gap: 16px;
+    }
+    .other-dot {
+      width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0;
+    }
+    .other-name { flex: 1; font-size: 0.9rem; color: var(--text); }
+    .other-conf {
+      font-family: var(--display); font-weight: 600; color: var(--muted);
+      font-size: 0.9rem;
+    }
+    .other-bar-wrap {
+      width: 120px; height: 5px; background: var(--surface);
+      border-radius: 999px; overflow: hidden;
+    }
+    .other-bar {
+      height: 100%; border-radius: 999px;
+      background: var(--accent2);
+      transition: width 1s ease;
+    }
+
+    /* ── Disclaimer ── */
+    .disclaimer {
+      background: rgba(251,191,36,.06);
+      border: 1px solid rgba(251,191,36,.2);
+      border-radius: 12px; padding: 16px 20px;
+      margin-top: 24px;
+      display: flex; gap: 12px; align-items: flex-start;
+    }
+    .disclaimer-icon { font-size: 20px; flex-shrink: 0; }
+    .disclaimer-text { font-size: 0.82rem; color: var(--warn); line-height: 1.5; }
+    .disclaimer-text strong { color: #FBBF24; }
+
+    /* ── Info Section ── */
+    .info-section { padding: 0 0 80px; }
+    .info-section h2 {
+      font-family: var(--display);
+      font-size: 1.5rem; font-weight: 700; color: #fff;
+      margin-bottom: 8px;
+    }
+    .info-section > p { color: var(--muted); margin-bottom: 32px; }
+
+    .method-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 20px;
+    }
+    .method-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px; padding: 24px;
+    }
+    .method-icon {
+      font-size: 28px; margin-bottom: 14px;
+    }
+    .method-card h3 {
+      font-family: var(--display);
+      font-size: 0.95rem; font-weight: 600; color: #fff;
+      margin-bottom: 8px;
+    }
+    .method-card p { font-size: 0.85rem; color: var(--muted); line-height: 1.6; }
+
+    /* ── Footer ── */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 24px 0;
+      text-align: center;
+      color: var(--muted); font-size: 0.82rem;
+    }
+
+    /* ── Responsive ── */
+    @media (max-width: 640px) {
+      .preview-area.show { grid-template-columns: 1fr; }
+      .stats-row { gap: 32px; }
+      .upload-card { padding: 24px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Nav -->
+<nav>
+  <div class="wrap">
+    <div class="nav-inner">
+      <div class="logo">
+        <div class="logo-icon">🔬</div>
+        DermAI
+      </div>
+      <span class="nav-badge">AI-Powered Detection</span>
+    </div>
+  </div>
+</nav>
+
+<!-- Hero -->
+<section class="hero">
+  <div class="wrap">
+    <p class="hero-eyebrow">Deep Learning · Transfer Learning · ResNet50</p>
+    <h1>Skin Disease Detection<br/><span>Powered by AI</span></h1>
+    <p>Upload a skin image for instant AI-assisted analysis across 23 dermatological conditions. Built with CNN and Transfer Learning.</p>
+    <div class="stats-row">
+      <div class="stat">
+        <div class="stat-num"><span>23</span></div>
+        <div class="stat-label">Disease Categories</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num"><span>ResNet50</span></div>
+        <div class="stat-label">Base Architecture</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num"><span>224×224</span></div>
+        <div class="stat-label">Input Resolution</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num"><span>Top-3</span></div>
+        <div class="stat-label">Predictions Shown</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Upload -->
+<section class="upload-section">
+  <div class="wrap">
+    <div class="upload-card">
+      <div class="drop-zone" id="dropZone">
+        <input type="file" id="fileInput" accept=".png,.jpg,.jpeg,.bmp" />
+        <div class="drop-icon">🖼️</div>
+        <h3>Drop your skin image here</h3>
+        <p>or click to browse · PNG, JPG, JPEG, BMP · Max 16 MB</p>
+      </div>
+
+      <div class="preview-area" id="previewArea">
+        <div class="preview-img-wrap">
+          <img id="previewImg" src="" alt="Preview" />
+        </div>
+        <div class="preview-actions">
+          <div class="file-info">
+            <div class="file-info-name" id="fileName">–</div>
+            <div class="file-info-size" id="fileSize">–</div>
+          </div>
+          <button class="btn-analyze" id="analyzeBtn" onclick="analyzeImage()">
+            🧬 Analyze Image
+          </button>
+          <button class="btn-clear" onclick="clearAll()">✕ Clear &amp; Upload New</button>
+        </div>
+      </div>
+
+      <!-- Loading -->
+      <div class="loading" id="loadingArea">
+        <div class="spinner"></div>
+        <p>Analyzing with deep learning model…</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Results -->
+<section class="results-section" id="resultsSection">
+  <div class="wrap">
+    <div class="results-header">
+      <h2>🧪 Analysis Results</h2>
+      <span class="demo-badge" id="modelBadge">Demo Mode</span>
+    </div>
+
+    <!-- Primary -->
+    <div class="primary-result" id="primaryResult">
+      <div class="result-top">
+        <div class="result-disease-name" id="primaryName">–</div>
+        <div class="confidence-pill">
+          <span class="conf-num" id="primaryConf">–</span>
+          <span class="conf-label">confidence</span>
+        </div>
+      </div>
+
+      <div class="progress-bar-wrap">
+        <div class="progress-bar" id="primaryBar" style="width:0%"></div>
+      </div>
+
+      <div class="info-grid">
+        <div class="info-block">
+          <div class="info-block-label">Description</div>
+          <div class="info-block-content" id="primaryDesc">–</div>
+        </div>
+        <div class="info-block">
+          <div class="info-block-label">Severity</div>
+          <div class="info-block-content">
+            <span class="severity-badge" id="primarySeverity">–</span>
+          </div>
+        </div>
+        <div class="info-block">
+          <div class="info-block-label">Common Symptoms</div>
+          <div class="symptom-list" id="primarySymptoms"></div>
+        </div>
+        <div class="info-block">
+          <div class="info-block-label">Treatment Approach</div>
+          <div class="info-block-content" id="primaryTreatment">–</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Other Predictions -->
+    <div class="other-predictions" id="otherPredictions">
+      <h3>Other Possibilities</h3>
+      <div class="other-list" id="otherList"></div>
+    </div>
+
+    <!-- Disclaimer -->
+    <div class="disclaimer">
+      <span class="disclaimer-icon">⚠️</span>
+      <div class="disclaimer-text">
+        <strong>Medical Disclaimer:</strong> This tool is for educational and informational purposes only.
+        Results are AI-generated and <strong>must not replace professional medical diagnosis.</strong>
+        Always consult a licensed dermatologist or healthcare provider for any skin concerns.
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- How it works -->
+<section class="info-section">
+  <div class="wrap">
+    <h2>How It Works</h2>
+    <p>A two-phase deep learning pipeline for accurate skin disease detection</p>
+    <div class="method-grid">
+      <div class="method-card">
+        <div class="method-icon">📸</div>
+        <h3>Image Upload</h3>
+        <p>Upload a clear photo of the affected skin area. The system accepts PNG, JPG, JPEG, and BMP formats up to 16 MB.</p>
+      </div>
+      <div class="method-card">
+        <div class="method-icon">🔄</div>
+        <h3>Preprocessing</h3>
+        <p>Images are resized to 224×224 pixels, normalized, and augmented during training with rotation, flipping, and brightness adjustments.</p>
+      </div>
+      <div class="method-card">
+        <div class="method-icon">🧠</div>
+        <h3>CNN + Transfer Learning</h3>
+        <p>ResNet50 pre-trained on ImageNet extracts rich visual features. A custom classifier head is fine-tuned on dermataological images.</p>
+      </div>
+      <div class="method-card">
+        <div class="method-icon">📊</div>
+        <h3>Top-3 Predictions</h3>
+        <p>The model returns the three most likely diagnoses with confidence scores, giving clinicians multiple hypotheses to evaluate.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    DermAI · AI Internship Project · Built with Flask, TensorFlow &amp; Transfer Learning ·
+    <span style="color:var(--accent)">Educational Use Only</span>
+  </div>
+</footer>
+
+<script>
+  // ── File Handling ──
+  const fileInput = document.getElementById('fileInput');
+  const dropZone = document.getElementById('dropZone');
+  const previewArea = document.getElementById('previewArea');
+  const previewImg = document.getElementById('previewImg');
+
+  let selectedFile = null;
+
+  fileInput.addEventListener('change', e => {
+    if (e.target.files[0]) handleFile(e.target.files[0]);
+  });
+
+  dropZone.addEventListener('dragover', e => {
+    e.preventDefault();
+    dropZone.classList.add('drag-over');
+  });
+  dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+  dropZone.addEventListener('drop', e => {
+    e.preventDefault();
+    dropZone.classList.remove('drag-over');
+    const f = e.dataTransfer.files[0];
+    if (f) handleFile(f);
+  });
+
+  function handleFile(file) {
+    selectedFile = file;
+    document.getElementById('fileName').textContent = file.name;
+    document.getElementById('fileSize').textContent = formatBytes(file.size);
+
+    const reader = new FileReader();
+    reader.onload = e => {
+      previewImg.src = e.target.result;
+      previewArea.classList.add('show');
+      document.getElementById('resultsSection').classList.remove('show');
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function formatBytes(bytes) {
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+    return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+  }
+
+  function clearAll() {
+    selectedFile = null;
+    fileInput.value = '';
+    previewImg.src = '';
+    previewArea.classList.remove('show');
+    document.getElementById('resultsSection').classList.remove('show');
+    document.getElementById('loadingArea').classList.remove('show');
+  }
+
+  // ── Analysis ──
+  async function analyzeImage() {
+    if (!selectedFile) return;
+
+    document.getElementById('analyzeBtn').disabled = true;
+    previewArea.classList.remove('show');
+    document.getElementById('loadingArea').classList.add('show');
+    document.getElementById('resultsSection').classList.remove('show');
+
+    const formData = new FormData();
+    formData.append('file', selectedFile);
+
+    try {
+      const res = await fetch('/predict', { method: 'POST', body: formData });
+      const data = await res.json();
+
+      document.getElementById('loadingArea').classList.remove('show');
+      previewArea.classList.add('show');
+
+      if (data.success) {
+        renderResults(data.predictions, data.model_status);
+      } else {
+        alert('Error: ' + (data.error || 'Unknown error'));
+      }
+    } catch (err) {
+      document.getElementById('loadingArea').classList.remove('show');
+      previewArea.classList.add('show');
+      alert('Request failed. Is the Flask server running?');
+    }
+
+    document.getElementById('analyzeBtn').disabled = false;
+  }
+
+  function renderResults(predictions, modelStatus) {
+    const primary = predictions[0];
+    const others = predictions.slice(1);
+
+    // Badge
+    const badge = document.getElementById('modelBadge');
+    if (modelStatus === 'trained') {
+      badge.textContent = '✅ Trained Model';
+      badge.style.background = 'rgba(52,211,153,.12)';
+      badge.style.color = '#34D399';
+      badge.style.borderColor = 'rgba(52,211,153,.25)';
+    } else {
+      badge.textContent = '⚡ Demo Mode';
+    }
+
+    // Primary
+    document.getElementById('primaryName').textContent = primary.disease;
+    document.getElementById('primaryConf').textContent = primary.confidence.toFixed(1) + '%';
+    document.getElementById('primaryDesc').textContent = primary.description || '–';
+    document.getElementById('primaryTreatment').textContent = primary.treatment || '–';
+
+    const severityEl = document.getElementById('primarySeverity');
+    severityEl.textContent = primary.severity || '–';
+    const sevColor = getSeverityColor(primary.severity || '');
+    severityEl.style.background = sevColor.bg;
+    severityEl.style.color = sevColor.text;
+
+    const symptomsEl = document.getElementById('primarySymptoms');
+    symptomsEl.innerHTML = '';
+    (primary.symptoms || []).forEach(s => {
+      const tag = document.createElement('span');
+      tag.className = 'symptom-tag';
+      tag.textContent = s;
+      symptomsEl.appendChild(tag);
+    });
+
+    // Animate progress bar
+    setTimeout(() => {
+      document.getElementById('primaryBar').style.width = primary.confidence + '%';
+    }, 100);
+
+    // Others
+    const otherList = document.getElementById('otherList');
+    otherList.innerHTML = '';
+    const colors = ['#818CF8', '#34D399', '#FBBF24'];
+    others.forEach((p, i) => {
+      const item = document.createElement('div');
+      item.className = 'other-item';
+      item.innerHTML = `
+        <div class="other-dot" style="background:${colors[i] || '#64748B'}"></div>
+        <div class="other-name">${p.disease}</div>
+        <div class="other-bar-wrap">
+          <div class="other-bar" style="width:0%;background:${colors[i] || '#64748B'}" data-w="${p.confidence}"></div>
+        </div>
+        <div class="other-conf">${p.confidence.toFixed(1)}%</div>
+      `;
+      otherList.appendChild(item);
+    });
+
+    // Animate other bars
+    setTimeout(() => {
+      document.querySelectorAll('.other-bar').forEach(b => {
+        b.style.width = b.dataset.w + '%';
+      });
+    }, 200);
+
+    document.getElementById('resultsSection').classList.add('show');
+    document.getElementById('resultsSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function getSeverityColor(severity) {
+    const s = severity.toLowerCase();
+    if (s.includes('critical') || s.includes('immediate')) return { bg: 'rgba(248,113,113,.15)', text: '#F87171' };
+    if (s.includes('high') || s.includes('severe')) return { bg: 'rgba(251,191,36,.15)', text: '#FBBF24' };
+    if (s.includes('moderate')) return { bg: 'rgba(251,191,36,.1)', text: '#FDE68A' };
+    if (s.includes('low') || s.includes('mild') || s.includes('benign')) return { bg: 'rgba(52,211,153,.12)', text: '#34D399' };
+    return { bg: 'rgba(100,116,139,.15)', text: '#94A3B8' };
+  }
+</script>
+
+</body>
+</html>
